@@ -18,10 +18,17 @@ It uses the planned timetable, not live train positions, so delays are not refle
 
 ## Data
 
-`docs/data/line9.json` is built from the open dataset
-[서울교통공사_서울 도시철도 열차운행시각표](https://www.data.go.kr/data/15098251/fileData.do) on data.go.kr
-(every stop of every Line 9 train, with train codes and the express flag; free to use, no restrictions).
-The current file is from the 2026-09-01 release.
+`docs/data/line9.json` holds the weekday timetable in force since **2026-11-16** and the current weekend timetable.
+
+| | Source | Precision |
+|---|---|---|
+| Weekday | [Seoul Metro](http://www.seoulmetro.co.kr/kr/cyberStation.do) per-train pages (500 trains) | minute; seconds are estimated |
+| Weekend, holidays | [Seoul open data OA-22522](https://data.seoul.go.kr/dataList/OA-22522/S/1/datasetView.do), 2025-09-30 file (388 trains) | second |
+| Check | [metro9.co.kr timetable](https://www.metro9.co.kr/prog/subwayTm/kor/sub01_02/list.do), the operator's own site | minute |
+
+- The [data.go.kr file](https://www.data.go.kr/data/15098251/fileData.do) (2026-09-01) predates the weekday revision, and its weekend times differ from the operator's by a few minutes, so it is only used as a guide for run and dwell times.
+- Weekday seconds are filled in by `scripts/seconds.py` from the run and dwell times of similar older trains. They never leave the published minute, so a time can be off by less than a minute. A very tight change (under a minute) may turn out differently in practice.
+- The build compares every departure with the operator's site and stops if one differs.
 
 ## Run locally
 
@@ -39,11 +46,13 @@ The app is plain HTML/CSS/JS modules, so there is nothing to install or build.
 ## Update the timetable
 
 ```sh
-python3 scripts/build_data.py              # downloads the latest CSV from data.go.kr
-python3 scripts/build_data.py path/to.csv  # or build from a CSV you downloaded
+python3 scripts/build_data.py              # downloads the sources (cached in .cache/), builds and checks
+python3 scripts/build_data.py path/to.csv  # or build everything from one official CSV
 ```
 
-The script only uses the Python standard library. It keeps Line 9 rows, groups them into trains by train code, and writes `docs/data/line9.json`.
+Once data.go.kr publishes a file that includes the 2026-11-16 revision, use the second form: it has exact seconds. Check its weekend times against the operator's site first. Delete `.cache/` to download again.
+
+The scripts only use the Python standard library.
 
 ## Tests
 
@@ -66,6 +75,7 @@ docs/              the website (published as-is)
   js/planner.js    route search (pure functions, also used by tests)
   js/app.js        UI
   data/line9.json  timetable
-scripts/build_data.py
+scripts/build_data.py  download, build, check
+scripts/seconds.py     fills in weekday seconds
 test/planner.test.mjs
 ```

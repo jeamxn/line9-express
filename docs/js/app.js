@@ -225,7 +225,8 @@ async function main() {
   const res = await fetch("data/line9.json");
   const data = await res.json();
   model = prepare(data);
-  $("#source").innerHTML = `시간표: <a href="${esc(data.sourceUrl)}">${esc(data.source)}</a> (공공데이터포털). 공휴일엔 시간표를 ‘일·공휴일’로 바꿔 주세요.`;
+  const since = data.weekdayFrom ? `평일은 ${data.weekdayFrom.replaceAll("-", ".")} 개정판이에요. ` : "";
+  $("#source").innerHTML = `시간표: <a href="${esc(data.sourceUrl)}">${esc(data.source)}</a>. ${since}공휴일엔 시간표를 ‘일·공휴일’로 바꿔 주세요.`;
   fillStations();
   bind();
   render();

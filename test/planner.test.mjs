@@ -130,3 +130,24 @@ test("after midnight uses the previous service day", () => {
   const r = plan(model, { from: YEOUIDO, to: EXPRESS_BUS, day: "SAT", time: 23.5 * 3600 });
   assert.ok(!r.error);
 });
+
+test("weekday timetable is the 2026-11-16 revision", () => {
+  const { UP, DOWN } = model.days.DAY;
+  assert.equal(UP.length + DOWN.length, 500);
+  // Gayang towards VHS Medical Center, 06:00-06:59: two expresses for every local
+  const at6 = UP.map((t) => [t.express, t.stops[t.pos.get(GAYANG)]?.dep]).filter(([, d]) => d >= 6 * 3600 && d < 7 * 3600);
+  assert.equal(at6.filter(([x]) => x).length, 10);
+  assert.equal(at6.filter(([x]) => !x).length, 5);
+});
+
+test("every train runs forward in time and in space", () => {
+  for (const dirs of Object.values(model.days)) {
+    for (const [dir, trips] of Object.entries(dirs)) {
+      for (const t of trips) {
+        const times = t.stops.flatMap((s) => [s.arr, s.dep]).filter((v) => v != null);
+        assert.ok(times.every((v, i) => i === 0 || v >= times[i - 1]), t.id);
+        assert.ok(t.stops.every((s, i) => i === 0 || (dir === "UP" ? s.st > t.stops[i - 1].st : s.st < t.stops[i - 1].st)), t.id);
+      }
+    }
+  }
+});
